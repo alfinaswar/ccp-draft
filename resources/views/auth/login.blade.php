@@ -11,7 +11,9 @@
     <title>{{ env('APP_NAME', 'CCP') }} - Login</title>
 
     <!-- Favicon -->
-    <link rel="shortcut icon" type="image/x-icon" href="{{ asset('') }}assets/img/favicon.png">
+    <link rel="icon" type="image/png" href="{{ asset('icon/icon-png.png') }}">
+    <link rel="shortcut icon" type="image/png" href="{{ asset('icon/icon-png.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('icon/icon-png.png') }}">
 
     <!-- Bootstrap CSS -->
     <link rel="stylesheet" href="{{ asset('') }}assets/css/bootstrap.min.css">

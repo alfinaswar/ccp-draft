@@ -78,13 +78,13 @@
 
                             <p style="font-size:13.5px;line-height:1.6;margin:0 0 18px;color:#555555;">
                                 Laporan lengkap beserta berkas pendukung telah dilampirkan pada email ini.
-                                Silakan klik tombol di bawah untuk meninjau dan memberikan persetujuan melalui sistem atau melalui menu <b>Approval Saya</b>:
+                                Silakan klik tombol di bawah untuk meninjau dan memberikan persetujuan langsung tanpa perlu login:
                             </p>
                         </td>
                     </tr>
                     <tr>
                         <td align="center" style="padding:8px 32px 28px;">
-                            <a href="{{ route('komplain.show', encrypt($komplain->id)) }}"
+                            <a href="{{ route('komplain.approval-publik', $targetApproval->ApprovalToken) }}"
                                 style="display:inline-block;background:#d21f26;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 28px;border-radius:6px;">
                                 Review &amp; Setujui Dokumen
                             </a>

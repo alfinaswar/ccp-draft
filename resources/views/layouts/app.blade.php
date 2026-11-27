@@ -11,7 +11,9 @@
     <title>{{ env('APP_NAME', 'CCP') }}</title>
 
     <!-- Favicon -->
-    <link rel="shortcut icon" type="image/x-icon" href="{{ asset('') }}assets/img/favicon.png">
+    <link rel="icon" type="image/png" href="{{ asset('icon/icon-png.png') }}">
+    <link rel="shortcut icon" type="image/png" href="{{ asset('icon/icon-png.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('icon/icon-png.png') }}">
 
     <!-- Bootstrap CSS -->
     <link rel="stylesheet" href="{{ asset('') }}assets/css/bootstrap.min.css">
@@ -704,10 +706,12 @@
                                                 data-feather="thumbs-up"></i><span>Rekomendasi</span></a>
                                     </li>
                                 @endcan
-                                <li class="{{ Request::segment(1) == 'komplain-vendor' ? 'active' : '' }}">
-                                    <a href="{{ route('komplain.index') }}" class="fw-bold text-white"><i
-                                            data-feather="alert-triangle"></i><span>Komplain Vendor</span></a>
-                                </li>
+                                @can('komplain-vendor-list')
+                                    <li class="{{ Request::segment(1) == 'komplain-vendor' ? 'active' : '' }}">
+                                        <a href="{{ route('komplain.index') }}" class="fw-bold text-white"><i
+                                                data-feather="alert-triangle"></i><span>Komplain Vendor</span></a>
+                                    </li>
+                                @endcan
                             </ul>
                         </li>
 

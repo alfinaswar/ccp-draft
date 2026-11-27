@@ -30,10 +30,15 @@
         }
 
         .kop {
-            font-size: 22px;
-            font-weight: bold;
-            color: #d21f26;
-            letter-spacing: .5px;
+            margin-bottom: 18px;
+        }
+
+        .kop img {
+            width: 220px;
+            height: auto;
+            max-width: 100%;
+            display: block;
+            margin: 0 auto;
         }
 
         h1 {
@@ -63,7 +68,9 @@
 
 <body>
     <div class="sheet">
-        <div class="kop">RS AWAL BROS</div>
+        <div class="kop">
+            <img src="{{ asset('assets/img/logo/logoawalbros.png') }}" alt="RS Awal Bros">
+        </div>
         <h1>Formulir Evaluasi BMHP Umum Telah Dikirim</h1>
 
         <div class="kode">{{ $komplain->KodeKomplain }}</div>

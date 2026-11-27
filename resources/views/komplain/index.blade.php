@@ -38,14 +38,37 @@
                 </div>
 
                 <div class="card-body">
-                    <div class="row mb-3">
-                        <div class="col-md-4">
+                    <div class="row g-2 mb-3 align-items-end">
+                        <div class="col-md-3">
+                            <label class="form-label small text-muted mb-1">Status</label>
                             <select id="filterStatus" class="form-select">
                                 <option value="">Semua Status</option>
                                 @foreach ($statusList as $status)
                                     <option value="{{ $status }}">{{ $status }}</option>
                                 @endforeach
                             </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small text-muted mb-1">Unit</label>
+                            <select id="filterUnit" class="form-select">
+                                <option value="">Semua Unit</option>
+                                @foreach ($unitList as $unit)
+                                    <option value="{{ $unit->id }}">{{ $unit->nama_unit }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small text-muted mb-1">Dari Tanggal</label>
+                            <input type="date" id="filterTanggalAwal" class="form-control">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small text-muted mb-1">Sampai Tanggal</label>
+                            <input type="date" id="filterTanggalAkhir" class="form-control">
+                        </div>
+                        <div class="col-md-2">
+                            <button type="button" id="btnResetFilter" class="btn btn-secondary w-100">
+                                <i class="fa fa-refresh"></i> Reset
+                            </button>
                         </div>
                     </div>
 
@@ -85,6 +108,9 @@
                         url: "{{ route('komplain.index') }}",
                         data: function(d) {
                             d.status = $('#filterStatus').val();
+                            d.unit = $('#filterUnit').val();
+                            d.tanggal_awal = $('#filterTanggalAwal').val();
+                            d.tanggal_akhir = $('#filterTanggalAkhir').val();
                         }
                     },
                     language: {
@@ -134,11 +160,37 @@
                 });
             }
 
-            $('#filterStatus').on('change', function() {
+            $('#filterStatus, #filterUnit, #filterTanggalAwal, #filterTanggalAkhir').on('change', function() {
+                $('#komplainTable').DataTable().ajax.reload();
+            });
+
+            $('#btnResetFilter').on('click', function() {
+                $('#filterStatus').val('');
+                $('#filterUnit').val('');
+                $('#filterTanggalAwal').val('');
+                $('#filterTanggalAkhir').val('');
                 $('#komplainTable').DataTable().ajax.reload();
             });
 
             loadDataTable();
+
+            @if (session('success'))
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil',
+                    text: @json(session('success')),
+                    confirmButtonColor: '#2563eb'
+                });
+            @endif
+
+            @if (session('error'))
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal',
+                    text: @json(session('error')),
+                    confirmButtonColor: '#dc2626'
+                });
+            @endif
         });
     </script>
 @endpush

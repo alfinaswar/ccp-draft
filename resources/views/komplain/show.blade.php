@@ -1,43 +1,6 @@
 @extends('layouts.app')
 
 @section('content')
-    @php
-        $approvalPelapor = $approval->firstWhere('Urutan', 1);
-        $approvalPenandatangan = $approval->where('Urutan', '>=', 2);
-        $kandidatApproval = $approval
-            ->where('UserId', (string) auth()->id())
-            ->where('Status', 'Pending')
-            ->sortBy('Urutan')
-            ->first();
-        $punyaApproval = $kandidatApproval
-            && $approval->where('Urutan', '<', $kandidatApproval->Urutan)->where('Status', '!=', 'Approved')->isEmpty()
-                ? $kandidatApproval
-                : null;
-        $statusBadge = $komplain->Status === 'Selesai' ? 'bg-success' : 'bg-warning text-dark';
-
-        // Deteksi jenis tindakan pada tahap approval
-        $namaJabatanAppr = strtolower($punyaApproval?->NamaJabatan ?? '');
-        $isTahapLogum = $punyaApproval && (
-            (int) $punyaApproval->Urutan === 4
-            || str_contains($namaJabatanAppr, 'logistik')
-            || str_contains($namaJabatanAppr, 'logum')
-            || str_contains($namaJabatanAppr, 'smi')
-            || (auth()->user()?->hasAnyRole(['Logum', 'SMI']) && empty($komplain->LangkahAwal))
-        ) && empty($komplain->LangkahAwal);
-
-        $isTahapCcp = $punyaApproval && (
-            (int) $punyaApproval->Urutan === 5
-            || (str_contains($namaJabatanAppr, 'ccp') && !str_contains($namaJabatanAppr, 'gh'))
-            || (auth()->user()?->hasRole('CCP') && empty($komplain->TindakanCcp))
-        ) && empty($komplain->TindakanCcp);
-
-        $isTahapGhCcp = $punyaApproval && (
-            (int) $punyaApproval->Urutan === 6
-            || str_contains($namaJabatanAppr, 'gh ccp')
-            || auth()->user()?->hasRole('GH CCP')
-        );
-    @endphp
-
     <div class="page-header ph-redesign no-print">
         <div class="ph-container">
             <div class="ph-left">
@@ -63,398 +26,423 @@
     </div>
 
     @if (Session::get('success'))
-        <div class="alert alert-success no-print {{ $punyaApproval ? '' : 'komplain-wrap' }}">{{ Session::get('success') }}</div>
+        <div class="alert alert-success no-print komplain-wrap">{{ Session::get('success') }}
+        </div>
     @endif
     @if (Session::get('error'))
-        <div class="alert alert-danger no-print {{ $punyaApproval ? '' : 'komplain-wrap' }}">{{ Session::get('error') }}</div>
+        <div class="alert alert-danger no-print komplain-wrap">{{ Session::get('error') }}
+        </div>
     @endif
 
-    <div class="{{ $punyaApproval ? 'row g-4 align-items-start' : 'komplain-wrap' }}">
-        <div class="{{ $punyaApproval ? 'col-xl-8 komplain-print-full' : '' }}">
+    <div class="komplain-wrap">
+        <div class="komplain-print-full">
             <div class="card komplain-doc-card mb-0">
                 <div class="card-body p-4 p-md-5">
-            {{-- Kop Surat --}}
-            <div class="komplain-kop d-flex flex-wrap justify-content-between align-items-end gap-3 pb-3 mb-4">
-                <div>
-                    <img src="{{ asset('assets/img/logo/logoawalbros.png') }}" alt="RS Awal Bros" class="komplain-logo">
-                </div>
-                <div class="text-md-end">
-                    <div class="text-muted small text-uppercase">Nomor Dokumen</div>
-                    <div class="fw-bold fs-6 text-dark">{{ $komplain->KodeKomplain }}</div>
-                    <span class="badge {{ $statusBadge }} no-print mt-1">{{ $komplain->Status }}</span>
-                </div>
-            </div>
-
-            <h5 class="komplain-doc-title text-center text-uppercase fw-bold mb-4">
-                Formulir Evaluasi BMHP Umum
-            </h5>
-
-            {{-- Info Utama --}}
-            <div class="komplain-meta-box rounded p-3 mb-4">
-                <div class="row g-2">
-                    <div class="col-md-7">
-                        <div class="komplain-kv">
-                            <span class="komplain-k">Nama RS</span>
-                            <span class="komplain-sep">:</span>
-                            <span class="komplain-v fw-semibold">{{ $komplain->NamaRS }}</span>
+                    {{-- Kop Surat --}}
+                    <div class="komplain-kop d-flex flex-wrap justify-content-between align-items-end gap-3 pb-3 mb-4">
+                        <div>
+                            <img src="{{ asset('assets/img/logo/logoawalbros.png') }}" alt="RS Awal Bros"
+                                class="komplain-logo">
+                        </div>
+                        <div class="text-md-end">
+                            <div class="text-muted small text-uppercase">Nomor Dokumen</div>
+                            <div class="fw-bold fs-6 text-dark">{{ $komplain->KodeKomplain }}</div>
+                            <span class="badge {{ $statusBadge }} no-print mt-1">{{ $komplain->Status }}</span>
                         </div>
                     </div>
-                    <div class="col-md-5">
-                        <div class="komplain-kv">
-                            <span class="komplain-k">Tanggal</span>
-                            <span class="komplain-sep">:</span>
-                            <span class="komplain-v fw-semibold">
-                                {{ \Carbon\Carbon::parse($komplain->Tanggal)->format('d/m/Y') }}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
 
-            {{-- A & B dalam 2 kolom di layar lebar --}}
-            <div class="row g-4 mb-2">
-                <div class="col-lg-6">
-                    <h6 class="komplain-sec-title">A. Identitas Pelapor</h6>
-                    <div class="komplain-kv-list">
-                        <div class="komplain-kv">
-                            <span class="komplain-k">Nama Pelapor</span>
-                            <span class="komplain-sep">:</span>
-                            <span class="komplain-v">{{ $komplain->NamaPelapor }}</span>
-                        </div>
-                        <div class="komplain-kv">
-                            <span class="komplain-k">Jabatan</span>
-                            <span class="komplain-sep">:</span>
-                            <span class="komplain-v">{{ $komplain->Jabatan }}</span>
-                        </div>
-                        <div class="komplain-kv">
-                            <span class="komplain-k">Unit Kerja</span>
-                            <span class="komplain-sep">:</span>
-                            <span class="komplain-v">{{ $komplain->UnitKerja }}</span>
-                        </div>
-                    </div>
-                </div>
+                    <h5 class="komplain-doc-title text-center text-uppercase fw-bold mb-4">
+                        Formulir Evaluasi BMHP Umum
+                    </h5>
 
-                <div class="col-lg-6">
-                    <h6 class="komplain-sec-title">B. Data BMHP Umum</h6>
-                    <div class="komplain-kv-list">
-                        <div class="komplain-kv">
-                            <span class="komplain-k">Nama Barang</span>
-                            <span class="komplain-sep">:</span>
-                            <span class="komplain-v">{{ $komplain->NamaBarang }}</span>
-                        </div>
-                        <div class="komplain-kv">
-                            <span class="komplain-k">Jenis/Kategori</span>
-                            <span class="komplain-sep">:</span>
-                            <span class="komplain-v">{{ $komplain->JenisKategori }}</span>
-                        </div>
-                        <div class="komplain-kv">
-                            <span class="komplain-k">Merk</span>
-                            <span class="komplain-sep">:</span>
-                            <span class="komplain-v">{{ $komplain->Merk }}</span>
-                        </div>
-                        <div class="komplain-kv">
-                            <span class="komplain-k">Distributor/Penyedia</span>
-                            <span class="komplain-sep">:</span>
-                            <span class="komplain-v">{{ $komplain->Distributor }}</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {{-- C. Parameter Evaluasi --}}
-            <h6 class="komplain-sec-title mt-4">C. Parameter Evaluasi BMHP Umum</h6>
-            <div class="row g-2 mb-3">
-                @foreach ($parameterEvaluasi as $item)
-                    @php $dipilih = in_array($item, $komplain->ParameterEvaluasi ?? [], true); @endphp
-                    <div class="col-md-6">
-                        <div class="komplain-check-item {{ $dipilih ? 'is-checked' : '' }}">
-                            <span class="komplain-check-icon">{!! $dipilih ? '&#9745;' : '&#9744;' !!}</span>
-                            <span>
-                                {{ $item }}@if ($item === 'Lainnya' && $dipilih && $komplain->ParameterLainnya)
-                                    : <strong class="text-dark">{{ $komplain->ParameterLainnya }}</strong>
-                                @endif
-                            </span>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-
-            {{-- D. Deskripsi Evaluasi --}}
-            <h6 class="komplain-sec-title mt-4">D. Deskripsi Evaluasi</h6>
-            <div class="komplain-uraian-box rounded p-3 mb-3">
-                @php
-                    $uraian = $komplain->UraianSingkat ?? '';
-                    $uraianHtml = str_contains($uraian, '<') ? $uraian : nl2br(e($uraian));
-                @endphp
-                {!! $uraianHtml !!}
-            </div>
-
-            {{-- Data Pendukung --}}
-            <h6 class="komplain-sec-title mt-4">Data Pendukung</h6>
-            @if (!empty($komplain->Lampiran))
-                <div class="d-flex flex-wrap gap-3 mb-3">
-                    @foreach ($komplain->Lampiran as $file)
-                        @php
-                            $url = asset('storage/' . $file['path']);
-                            $ext = strtolower(pathinfo($file['nama'] ?? '', PATHINFO_EXTENSION));
-                            $isImg = str_starts_with($file['tipe'] ?? '', 'image/') || in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif']);
-                            $isPdf = ($file['tipe'] ?? '') === 'application/pdf' || $ext === 'pdf';
-                        @endphp
-                        <a href="{{ $url }}" target="_blank" rel="noopener"
-                            class="komplain-file-card text-decoration-none komplain-previewable-file"
-                            data-file-url="{{ $url }}"
-                            data-file-name="{{ $file['nama'] }}"
-                            data-file-type="{{ $ext }}"
-                            data-is-img="{{ $isImg ? '1' : '0' }}"
-                            data-is-pdf="{{ $isPdf ? '1' : '0' }}"
-                            title="Klik untuk pratinjau / unduh berkas">
-                            <div class="position-relative">
-                                @if ($isImg)
-                                    <img src="{{ $url }}" alt="{{ $file['nama'] }}" class="komplain-file-thumb">
-                                    <span class="komplain-preview-badge"><i class="fa fa-eye me-1"></i> Preview</span>
-                                @elseif ($isPdf)
-                                    <div class="komplain-file-pdf">
-                                        <i class="fa fa-file-pdf"></i>
-                                    </div>
-                                    <span class="komplain-preview-badge"><i class="fa fa-eye me-1"></i> Preview</span>
-                                @else
-                                    <div class="komplain-file-alt">
-                                        <i class="fa fa-file-alt"></i>
-                                    </div>
-                                @endif
+                    {{-- Info Utama --}}
+                    <div class="komplain-meta-box rounded p-3 mb-4">
+                        <div class="row g-2">
+                            <div class="col-md-7">
+                                <div class="komplain-kv">
+                                    <span class="komplain-k">Nama RS</span>
+                                    <span class="komplain-sep">:</span>
+                                    <span class="komplain-v fw-semibold">{{ $komplain->NamaRS }}</span>
+                                </div>
                             </div>
-                            <div class="komplain-file-name text-dark fw-medium" title="{{ $file['nama'] }}">{{ $file['nama'] }}</div>
-                            @if (!empty($file['ukuran']))
-                                <small class="text-muted d-block" style="font-size: 0.68rem;">{{ number_format($file['ukuran'] / 1024, 0) }} KB</small>
-                            @endif
-                        </a>
-                    @endforeach
-                </div>
-            @else
-                <p class="text-muted small fst-italic mb-3">Tidak ada berkas pendukung.</p>
-            @endif
-
-            @if (!empty($komplain->DataPendukung))
-                {{-- data lama sebelum fitur upload dipakai --}}
-                <div class="row g-2 mb-3">
-                    @foreach ($dataPendukung as $item)
-                        @php $dipilih = in_array($item, $komplain->DataPendukung ?? [], true); @endphp
-                        <div class="col-md-6">
-                            <div class="komplain-check-item {{ $dipilih ? 'is-checked' : '' }}">
-                                <span class="komplain-check-icon">{!! $dipilih ? '&#9745;' : '&#9744;' !!}</span>
-                                <span>
-                                    {{ $item }}@if ($item === 'Lainnya' && $dipilih && $komplain->DataPendukungLainnya)
-                                        : <strong class="text-dark">{{ $komplain->DataPendukungLainnya }}</strong>
-                                    @endif
-                                </span>
+                            <div class="col-md-5">
+                                <div class="komplain-kv">
+                                    <span class="komplain-k">Tanggal</span>
+                                    <span class="komplain-sep">:</span>
+                                    <span class="komplain-v fw-semibold">
+                                        {{ \Carbon\Carbon::parse($komplain->Tanggal)->format('d/m/Y') }}
+                                    </span>
+                                </div>
                             </div>
                         </div>
-                    @endforeach
-                </div>
-            @endif
-
-            {{-- Tindak Lanjut Logistik Umum (Jika Ada) --}}
-            @if (!empty($komplain->LangkahAwal))
-                <h6 class="komplain-sec-title mt-4">Tindak Lanjut Logistik Umum</h6>
-                <div class="row g-2 mb-3">
-                    @foreach ($komplain->LangkahAwal as $la)
-                        <div class="col-md-6">
-                            <div class="komplain-check-item is-checked">
-                                <span class="komplain-check-icon">&#9745;</span>
-                                <span>
-                                    {{ $la }}@if ($la === 'Lainnya' && $komplain->LangkahAwalLainnya)
-                                        : <strong class="text-dark">{{ $komplain->LangkahAwalLainnya }}</strong>
-                                    @endif
-                                </span>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-            @endif
-
-            {{-- Hasil Temuan & Tindakan CCP (Tampil untuk Admin, GH CCP, dan Verifikator) --}}
-            @if (!empty($komplain->TindakanCcp) || !empty($komplain->KeteranganCcp) || !empty($komplain->LampiranCcp))
-                <div class="komplain-ccp-section mt-4 mb-3 p-3 rounded border">
-                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="komplain-ccp-icon"><i class="fa fa-clipboard-check"></i></span>
-                            <div>
-                                <h6 class="mb-0 fw-bold text-dark">Hasil Temuan &amp; Tindakan Tim CCP</h6>
-                                <small class="text-muted">Investigasi &amp; Data Pendukung CCP</small>
-                            </div>
-                        </div>
-                        @if ($komplain->TanggalCcp || $komplain->CcpOleh)
-                            <span class="badge bg-light text-secondary border">
-                                <i class="fa fa-user-check me-1"></i> {{ $komplain->CcpOleh ?? 'Tim CCP' }}
-                                @if ($komplain->TanggalCcp)
-                                    &bull; {{ \Carbon\Carbon::parse($komplain->TanggalCcp)->format('d/m/Y H:i') }}
-                                @endif
-                            </span>
-                        @endif
                     </div>
 
-                    @if (!empty($komplain->TindakanCcp))
-                        <div class="mb-3">
-                            <div class="small fw-semibold text-muted mb-2 text-uppercase" style="letter-spacing: 0.5px; font-size: 0.75rem;">
-                                Tindakan / Rekomendasi CCP:
+                    {{-- A & B dalam 2 kolom di layar lebar --}}
+                    <div class="row g-4 mb-2">
+                        <div class="col-lg-6">
+                            <h6 class="komplain-sec-title">A. Identitas Pelapor</h6>
+                            <div class="komplain-kv-list">
+                                <div class="komplain-kv">
+                                    <span class="komplain-k">Nama Pelapor</span>
+                                    <span class="komplain-sep">:</span>
+                                    <span class="komplain-v">{{ $komplain->NamaPelapor }}</span>
+                                </div>
+                                <div class="komplain-kv">
+                                    <span class="komplain-k">Jabatan</span>
+                                    <span class="komplain-sep">:</span>
+                                    <span class="komplain-v">{{ $komplain->Jabatan }}</span>
+                                </div>
+                                <div class="komplain-kv">
+                                    <span class="komplain-k">Unit Kerja</span>
+                                    <span class="komplain-sep">:</span>
+                                    <span class="komplain-v">{{ $komplain->UnitKerja }}</span>
+                                </div>
                             </div>
-                            <div class="d-flex flex-wrap gap-2">
-                                @foreach ($komplain->TindakanCcp as $tc)
-                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
-                                        <i class="fa fa-check me-1"></i>
-                                        {{ $tc }}@if ($tc === 'Lainnya' && $komplain->TindakanCcpLainnya)
-                                            : <strong class="text-dark">{{ $komplain->TindakanCcpLainnya }}</strong>
+                        </div>
+
+                        <div class="col-lg-6">
+                            <h6 class="komplain-sec-title">B. Data BMHP Umum</h6>
+                            <div class="komplain-kv-list">
+                                <div class="komplain-kv">
+                                    <span class="komplain-k">Nama Barang</span>
+                                    <span class="komplain-sep">:</span>
+                                    <span class="komplain-v">{{ $komplain->NamaBarang }}</span>
+                                </div>
+                                <div class="komplain-kv">
+                                    <span class="komplain-k">Jenis/Kategori</span>
+                                    <span class="komplain-sep">:</span>
+                                    <span class="komplain-v">{{ $komplain->JenisKategori }}</span>
+                                </div>
+                                <div class="komplain-kv">
+                                    <span class="komplain-k">Merk</span>
+                                    <span class="komplain-sep">:</span>
+                                    <span class="komplain-v">{{ $komplain->Merk }}</span>
+                                </div>
+                                <div class="komplain-kv">
+                                    <span class="komplain-k">Distributor/Penyedia</span>
+                                    <span class="komplain-sep">:</span>
+                                    <span class="komplain-v">{{ $komplain->Distributor }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- C. Parameter Evaluasi --}}
+                    <h6 class="komplain-sec-title mt-4">C. Parameter Evaluasi BMHP Umum</h6>
+                    <div class="row g-2 mb-3">
+                        @foreach ($parameterEvaluasi as $item)
+                            @php $dipilih = in_array($item, $komplain->ParameterEvaluasi ?? [], true); @endphp
+                            <div class="col-md-6">
+                                <div class="komplain-check-item {{ $dipilih ? 'is-checked' : '' }}">
+                                    <span class="komplain-check-icon">{!! $dipilih ? '&#9745;' : '&#9744;' !!}</span>
+                                    <span>
+                                        {{ $item }}@if ($item === 'Lainnya' && $dipilih && $komplain->ParameterLainnya)
+                                            : <strong class="text-dark">{{ $komplain->ParameterLainnya }}</strong>
                                         @endif
                                     </span>
-                                @endforeach
+                                </div>
                             </div>
-                        </div>
-                    @endif
+                        @endforeach
+                    </div>
 
-                    @if (!empty($komplain->KeteranganCcp))
-                        <div class="mb-3">
-                            <div class="small fw-semibold text-muted mb-1 text-uppercase" style="letter-spacing: 0.5px; font-size: 0.75rem;">
-                                Keterangan / Analisa Investigasi:
-                            </div>
-                            <div class="komplain-uraian-box rounded p-3 bg-white">
-                                {!! str_contains($komplain->KeteranganCcp, '<') ? $komplain->KeteranganCcp : nl2br(e($komplain->KeteranganCcp)) !!}
-                            </div>
-                        </div>
-                    @endif
+                    {{-- D. Deskripsi Evaluasi --}}
+                    <h6 class="komplain-sec-title mt-4">D. Deskripsi Evaluasi</h6>
+                    <div class="komplain-uraian-box rounded p-3 mb-3">
+                        @php
+                            $uraian = $komplain->UraianSingkat ?? '';
+                            $uraianHtml = str_contains($uraian, '<') ? $uraian : nl2br(e($uraian));
+                        @endphp
+                        {!! $uraianHtml !!}
+                    </div>
 
-                    @if (!empty($komplain->LampiranCcp))
-                        <div>
-                            <div class="small fw-semibold text-muted mb-2 text-uppercase" style="letter-spacing: 0.5px; font-size: 0.75rem;">
-                                Berkas / Bukti Temuan Investigasi ({{ count($komplain->LampiranCcp) }} Berkas):
-                            </div>
-                            <div class="d-flex flex-wrap gap-3">
-                                @foreach ($komplain->LampiranCcp as $fileCcp)
-                                    @php
-                                        $urlCcp = asset('storage/' . $fileCcp['path']);
-                                        $extCcp = strtolower(pathinfo($fileCcp['nama'] ?? '', PATHINFO_EXTENSION));
-                                        $isImgCcp = str_starts_with($fileCcp['tipe'] ?? '', 'image/') || in_array($extCcp, ['jpg', 'jpeg', 'png', 'webp', 'gif']);
-                                        $isPdfCcp = ($fileCcp['tipe'] ?? '') === 'application/pdf' || $extCcp === 'pdf';
-                                        $isDocCcp = in_array($extCcp, ['doc', 'docx']);
-                                        $isXlsCcp = in_array($extCcp, ['xls', 'xlsx', 'csv']);
-                                    @endphp
-                                    <a href="{{ $urlCcp }}" target="_blank" rel="noopener"
-                                        class="komplain-file-card text-decoration-none komplain-previewable-file"
-                                        data-file-url="{{ $urlCcp }}"
-                                        data-file-name="{{ $fileCcp['nama'] }}"
-                                        data-file-type="{{ $extCcp }}"
-                                        data-is-img="{{ $isImgCcp ? '1' : '0' }}"
-                                        data-is-pdf="{{ $isPdfCcp ? '1' : '0' }}"
-                                        title="Klik untuk pratinjau / unduh berkas">
-                                        <div class="position-relative">
-                                            @if ($isImgCcp)
-                                                <img src="{{ $urlCcp }}" alt="{{ $fileCcp['nama'] }}" class="komplain-file-thumb">
-                                                <span class="komplain-preview-badge"><i class="fa fa-eye me-1"></i> Preview</span>
-                                            @elseif ($isPdfCcp)
-                                                <div class="komplain-file-pdf">
-                                                    <i class="fa fa-file-pdf"></i>
-                                                </div>
-                                                <span class="komplain-preview-badge"><i class="fa fa-eye me-1"></i> Preview</span>
-                                            @elseif ($isDocCcp)
-                                                <div class="komplain-file-doc">
-                                                    <i class="fa fa-file-word"></i>
-                                                </div>
-                                            @elseif ($isXlsCcp)
-                                                <div class="komplain-file-excel">
-                                                    <i class="fa fa-file-excel"></i>
-                                                </div>
-                                            @else
-                                                <div class="komplain-file-alt">
-                                                    <i class="fa fa-file-alt"></i>
-                                                </div>
-                                            @endif
-                                        </div>
-                                        <div class="komplain-file-name text-dark fw-medium" title="{{ $fileCcp['nama'] }}">
-                                            {{ $fileCcp['nama'] }}
-                                        </div>
-                                        @if (!empty($fileCcp['ukuran']))
-                                            <small class="text-muted d-block" style="font-size: 0.68rem;">
-                                                {{ number_format($fileCcp['ukuran'] / 1024, 0) }} KB
-                                            </small>
-                                        @endif
-                                    </a>
-                                @endforeach
-                            </div>
-                        </div>
-                    @endif
-                </div>
-            @endif
-
-            {{-- E. Tanda Tangan --}}
-            <h6 class="komplain-sec-title mt-4">E. Tanda Tangan (Nama dan Tanggal)</h6>
-            <div class="table-responsive">
-                <table class="table table-bordered komplain-ttd-table text-center align-middle mb-2">
-                    <thead class="table-light">
-                        <tr>
-                            <th class="fw-semibold">Pelapor</th>
-                            @forelse ($approvalPenandatangan as $ttd)
-                                <th class="fw-semibold">
-                                    {{ $ttd->NamaJabatan ?: ($ttd->getJabatan->Nama ?? ($ttd->Urutan == 2 ? 'Kepala Divisi' : ($ttd->Urutan == 3 ? 'Group Head' : 'Approver #' . $ttd->Urutan))) }}
-                                </th>
-                            @empty
-                                <th class="fw-semibold">Kepala Divisi</th>
-                                <th class="fw-semibold">Group Head</th>
-                            @endforelse
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>
-                                @if ($approvalPelapor && $approvalPelapor->Status === 'Approved')
-                                    <small class="text-muted d-block mb-2">
-                                        {{ $approvalPelapor->TanggalApprove ? \Carbon\Carbon::parse($approvalPelapor->TanggalApprove)->format('d/m/Y') : \Carbon\Carbon::parse($komplain->Tanggal)->format('d/m/Y') }}
-                                    </small>
-                                    @if (!empty($approvalPelapor->qrCode))
-                                        <div class="mb-2">
-                                            <img src="data:image/png;base64,{{ $approvalPelapor->qrCode }}" alt="QR Tanda Tangan" width="76">
-                                        </div>
-                                    @endif
-                                    <div class="fw-bold text-dark">{{ $approvalPelapor->Nama }}</div>
-                                @else
-                                    <div class="fw-bold text-dark">{{ $komplain->NamaPelapor }}</div>
-                                    <small class="text-muted">{{ \Carbon\Carbon::parse($komplain->Tanggal)->format('d/m/Y') }}</small>
-                                @endif
-                            </td>
-                            @forelse ($approvalPenandatangan as $ttd)
-                                <td>
-                                    @if ($ttd && $ttd->Status === 'Approved')
-                                        <small class="text-muted d-block mb-2">
-                                            {{ $ttd->TanggalApprove ? \Carbon\Carbon::parse($ttd->TanggalApprove)->format('d/m/Y') : '' }}
-                                        </small>
-                                        @if (!empty($ttd->qrCode))
-                                            <div class="mb-2">
-                                                <img src="data:image/png;base64,{{ $ttd->qrCode }}" alt="QR Tanda Tangan" width="76">
+                    {{-- Data Pendukung --}}
+                    <h6 class="komplain-sec-title mt-4">Data Pendukung</h6>
+                    @if (!empty($komplain->Lampiran))
+                        <div class="d-flex flex-wrap gap-3 mb-3">
+                            @foreach ($komplain->Lampiran as $file)
+                                @php
+                                    $url = asset('storage/' . $file['path']);
+                                    $ext = strtolower(pathinfo($file['nama'] ?? '', PATHINFO_EXTENSION));
+                                    $isImg =
+                                        str_starts_with($file['tipe'] ?? '', 'image/') ||
+                                        in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif']);
+                                    $isPdf = ($file['tipe'] ?? '') === 'application/pdf' || $ext === 'pdf';
+                                @endphp
+                                <a href="{{ $url }}" target="_blank" rel="noopener"
+                                    class="komplain-file-card text-decoration-none komplain-previewable-file"
+                                    data-file-url="{{ $url }}" data-file-name="{{ $file['nama'] }}"
+                                    data-file-type="{{ $ext }}" data-is-img="{{ $isImg ? '1' : '0' }}"
+                                    data-is-pdf="{{ $isPdf ? '1' : '0' }}" title="Klik untuk pratinjau / unduh berkas">
+                                    <div class="position-relative">
+                                        @if ($isImg)
+                                            <img src="{{ $url }}" alt="{{ $file['nama'] }}"
+                                                class="komplain-file-thumb">
+                                            <span class="komplain-preview-badge"><i class="fa fa-eye me-1"></i>
+                                                Preview</span>
+                                        @elseif ($isPdf)
+                                            <div class="komplain-file-pdf">
+                                                <i class="fa fa-file-pdf"></i>
+                                            </div>
+                                            <span class="komplain-preview-badge"><i class="fa fa-eye me-1"></i>
+                                                Preview</span>
+                                        @else
+                                            <div class="komplain-file-alt">
+                                                <i class="fa fa-file-alt"></i>
                                             </div>
                                         @endif
-                                        <div class="fw-bold text-dark">{{ $ttd->Nama }}</div>
-                                    @else
-                                        <span class="text-muted fst-italic small">Belum ditandatangani</span>
-                                        @if ($ttd->Nama)
-                                            <div class="small text-muted mt-1">({{ $ttd->Nama }})</div>
-                                        @endif
+                                    </div>
+                                    <div class="komplain-file-name text-dark fw-medium" title="{{ $file['nama'] }}">
+                                        {{ $file['nama'] }}</div>
+                                    @if (!empty($file['ukuran']))
+                                        <small class="text-muted d-block"
+                                            style="font-size: 0.68rem;">{{ number_format($file['ukuran'] / 1024, 0) }}
+                                            KB</small>
                                     @endif
-                                </td>
-                            @empty
-                                <td><span class="text-muted fst-italic small">Belum ditandatangani</span></td>
-                                <td><span class="text-muted fst-italic small">Belum ditandatangani</span></td>
-                            @endforelse
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-            <p class="small text-muted mb-0">Catatan: Formulir dilampirkan bersama BMHP UMUM</p>
+                                </a>
+                            @endforeach
+                        </div>
+                    @else
+                        <p class="text-muted small fst-italic mb-3">Tidak ada berkas pendukung.</p>
+                    @endif
+
+                    @if (!empty($komplain->DataPendukung))
+                        {{-- data lama sebelum fitur upload dipakai --}}
+                        <div class="row g-2 mb-3">
+                            @foreach ($dataPendukung as $item)
+                                @php $dipilih = in_array($item, $komplain->DataPendukung ?? [], true); @endphp
+                                <div class="col-md-6">
+                                    <div class="komplain-check-item {{ $dipilih ? 'is-checked' : '' }}">
+                                        <span class="komplain-check-icon">{!! $dipilih ? '&#9745;' : '&#9744;' !!}</span>
+                                        <span>
+                                            {{ $item }}@if ($item === 'Lainnya' && $dipilih && $komplain->DataPendukungLainnya)
+                                                : <strong class="text-dark">{{ $komplain->DataPendukungLainnya }}</strong>
+                                            @endif
+                                        </span>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    {{-- Tindak Lanjut Logistik Umum (Jika Ada) --}}
+                    @if (!empty($komplain->LangkahAwal))
+                        <h6 class="komplain-sec-title mt-4">Tindak Lanjut Logistik Umum</h6>
+                        <div class="row g-2 mb-3">
+                            @foreach ($komplain->LangkahAwal as $la)
+                                <div class="col-md-6">
+                                    <div class="komplain-check-item is-checked">
+                                        <span class="komplain-check-icon">&#9745;</span>
+                                        <span>
+                                            {{ $la }}@if ($la === 'Lainnya' && $komplain->LangkahAwalLainnya)
+                                                : <strong class="text-dark">{{ $komplain->LangkahAwalLainnya }}</strong>
+                                            @endif
+                                        </span>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    {{-- Hasil Temuan & Tindakan CCP (Tampil untuk Admin, GH CCP, dan Verifikator) --}}
+                    @if (!empty($komplain->TindakanCcp) || !empty($komplain->KeteranganCcp) || !empty($komplain->LampiranCcp))
+                        <div class="komplain-ccp-section mt-4 mb-3 p-3 rounded border">
+                            <div
+                                class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="komplain-ccp-icon"><i class="fa fa-clipboard-check"></i></span>
+                                    <div>
+                                        <h6 class="mb-0 fw-bold text-dark">Hasil Temuan &amp; Tindakan Tim CCP</h6>
+                                        <small class="text-muted">Investigasi &amp; Data Pendukung CCP</small>
+                                    </div>
+                                </div>
+                                @if ($komplain->TanggalCcp || $komplain->CcpOleh)
+                                    <span class="badge bg-light text-secondary border">
+                                        <i class="fa fa-user-check me-1"></i> {{ $komplain->CcpOleh ?? 'Tim CCP' }}
+                                        @if ($komplain->TanggalCcp)
+                                            &bull; {{ \Carbon\Carbon::parse($komplain->TanggalCcp)->format('d/m/Y H:i') }}
+                                        @endif
+                                    </span>
+                                @endif
+                            </div>
+
+                            @if (!empty($komplain->TindakanCcp))
+                                <div class="mb-3">
+                                    <div class="small fw-semibold text-muted mb-2 text-uppercase"
+                                        style="letter-spacing: 0.5px; font-size: 0.75rem;">
+                                        Tindakan / Rekomendasi CCP:
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        @foreach ($komplain->TindakanCcp as $tc)
+                                            <span
+                                                class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                                                <i class="fa fa-check me-1"></i>
+                                                {{ $tc }}@if ($tc === 'Lainnya' && $komplain->TindakanCcpLainnya)
+                                                    : <strong
+                                                        class="text-dark">{{ $komplain->TindakanCcpLainnya }}</strong>
+                                                @endif
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
+
+                            @if (!empty($komplain->KeteranganCcp))
+                                <div class="mb-3">
+                                    <div class="small fw-semibold text-muted mb-1 text-uppercase"
+                                        style="letter-spacing: 0.5px; font-size: 0.75rem;">
+                                        Keterangan / Analisa Investigasi:
+                                    </div>
+                                    <div class="komplain-uraian-box rounded p-3 bg-white">
+                                        {!! str_contains($komplain->KeteranganCcp, '<') ? $komplain->KeteranganCcp : nl2br(e($komplain->KeteranganCcp)) !!}
+                                    </div>
+                                </div>
+                            @endif
+
+                            @if (!empty($komplain->LampiranCcp))
+                                <div>
+                                    <div class="small fw-semibold text-muted mb-2 text-uppercase"
+                                        style="letter-spacing: 0.5px; font-size: 0.75rem;">
+                                        Berkas / Bukti Temuan Investigasi ({{ count($komplain->LampiranCcp) }} Berkas):
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-3">
+                                        @foreach ($komplain->LampiranCcp as $fileCcp)
+                                            @php
+                                                $urlCcp = asset('storage/' . $fileCcp['path']);
+                                                $extCcp = strtolower(
+                                                    pathinfo($fileCcp['nama'] ?? '', PATHINFO_EXTENSION),
+                                                );
+                                                $isImgCcp =
+                                                    str_starts_with($fileCcp['tipe'] ?? '', 'image/') ||
+                                                    in_array($extCcp, ['jpg', 'jpeg', 'png', 'webp', 'gif']);
+                                                $isPdfCcp =
+                                                    ($fileCcp['tipe'] ?? '') === 'application/pdf' || $extCcp === 'pdf';
+                                                $isDocCcp = in_array($extCcp, ['doc', 'docx']);
+                                                $isXlsCcp = in_array($extCcp, ['xls', 'xlsx', 'csv']);
+                                            @endphp
+                                            <a href="{{ $urlCcp }}" target="_blank" rel="noopener"
+                                                class="komplain-file-card text-decoration-none komplain-previewable-file"
+                                                data-file-url="{{ $urlCcp }}"
+                                                data-file-name="{{ $fileCcp['nama'] }}"
+                                                data-file-type="{{ $extCcp }}"
+                                                data-is-img="{{ $isImgCcp ? '1' : '0' }}"
+                                                data-is-pdf="{{ $isPdfCcp ? '1' : '0' }}"
+                                                title="Klik untuk pratinjau / unduh berkas">
+                                                <div class="position-relative">
+                                                    @if ($isImgCcp)
+                                                        <img src="{{ $urlCcp }}" alt="{{ $fileCcp['nama'] }}"
+                                                            class="komplain-file-thumb">
+                                                        <span class="komplain-preview-badge"><i
+                                                                class="fa fa-eye me-1"></i> Preview</span>
+                                                    @elseif ($isPdfCcp)
+                                                        <div class="komplain-file-pdf">
+                                                            <i class="fa fa-file-pdf"></i>
+                                                        </div>
+                                                        <span class="komplain-preview-badge"><i
+                                                                class="fa fa-eye me-1"></i> Preview</span>
+                                                    @elseif ($isDocCcp)
+                                                        <div class="komplain-file-doc">
+                                                            <i class="fa fa-file-word"></i>
+                                                        </div>
+                                                    @elseif ($isXlsCcp)
+                                                        <div class="komplain-file-excel">
+                                                            <i class="fa fa-file-excel"></i>
+                                                        </div>
+                                                    @else
+                                                        <div class="komplain-file-alt">
+                                                            <i class="fa fa-file-alt"></i>
+                                                        </div>
+                                                    @endif
+                                                </div>
+                                                <div class="komplain-file-name text-dark fw-medium"
+                                                    title="{{ $fileCcp['nama'] }}">
+                                                    {{ $fileCcp['nama'] }}
+                                                </div>
+                                                @if (!empty($fileCcp['ukuran']))
+                                                    <small class="text-muted d-block" style="font-size: 0.68rem;">
+                                                        {{ number_format($fileCcp['ukuran'] / 1024, 0) }} KB
+                                                    </small>
+                                                @endif
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
+
+                    {{-- E. Tanda Tangan --}}
+                    <h6 class="komplain-sec-title mt-4">E. Tanda Tangan (Nama dan Tanggal)</h6>
+                    <div class="table-responsive">
+                        <table class="table table-bordered komplain-ttd-table text-center align-middle mb-2">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="fw-semibold">Pelapor</th>
+                                    @forelse ($approvalPenandatangan as $ttd)
+                                        <th class="fw-semibold">
+                                            {{ $ttd->NamaJabatan ?: $ttd->getJabatan->Nama ?? ($ttd->Urutan == 2 ? 'Kepala Divisi' : ($ttd->Urutan == 3 ? 'Group Head' : 'Approver #' . $ttd->Urutan)) }}
+                                        </th>
+                                    @empty
+                                        <th class="fw-semibold">Kepala Divisi</th>
+                                        <th class="fw-semibold">Group Head</th>
+                                    @endforelse
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>
+                                        @if ($approvalPelapor && $approvalPelapor->Status === 'Approved')
+                                            <small class="text-muted d-block mb-2">
+                                                {{ $approvalPelapor->TanggalApprove ? \Carbon\Carbon::parse($approvalPelapor->TanggalApprove)->format('d/m/Y') : \Carbon\Carbon::parse($komplain->Tanggal)->format('d/m/Y') }}
+                                            </small>
+                                            @if (!empty($approvalPelapor->qrCode))
+                                                <div class="mb-2">
+                                                    <img src="data:image/png;base64,{{ $approvalPelapor->qrCode }}"
+                                                        alt="QR Tanda Tangan" width="76">
+                                                </div>
+                                            @endif
+                                            <div class="fw-bold text-dark">{{ $approvalPelapor->Nama }}</div>
+                                        @else
+                                            <div class="fw-bold text-dark">{{ $komplain->NamaPelapor }}</div>
+                                            <small
+                                                class="text-muted">{{ \Carbon\Carbon::parse($komplain->Tanggal)->format('d/m/Y') }}</small>
+                                        @endif
+                                    </td>
+                                    @forelse ($approvalPenandatangan as $ttd)
+                                        <td>
+                                            @if ($ttd && $ttd->Status === 'Approved')
+                                                <small class="text-muted d-block mb-2">
+                                                    {{ $ttd->TanggalApprove ? \Carbon\Carbon::parse($ttd->TanggalApprove)->format('d/m/Y') : '' }}
+                                                </small>
+                                                @if (!empty($ttd->qrCode))
+                                                    <div class="mb-2">
+                                                        <img src="data:image/png;base64,{{ $ttd->qrCode }}"
+                                                            alt="QR Tanda Tangan" width="76">
+                                                    </div>
+                                                @endif
+                                                <div class="fw-bold text-dark">{{ $ttd->Nama }}</div>
+                                            @else
+                                                <span class="text-muted fst-italic small">Belum ditandatangani</span>
+                                                @if ($ttd->Nama)
+                                                    <div class="small text-muted mt-1">({{ $ttd->Nama }})</div>
+                                                @endif
+                                            @endif
+                                        </td>
+                                    @empty
+                                        <td><span class="text-muted fst-italic small">Belum ditandatangani</span></td>
+                                        <td><span class="text-muted fst-italic small">Belum ditandatangani</span></td>
+                                    @endforelse
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="small text-muted mb-0">Catatan: Formulir dilampirkan bersama BMHP UMUM</p>
                 </div>
             </div>
         </div>
 
-        {{-- Aksi Tanda Tangan (Samping Kanan) --}}
+        {{-- Aksi Tanda Tangan (Menyatu di bawah Form) --}}
         @if ($punyaApproval)
-            <div class="col-xl-4 no-print">
-                <div class="card komplain-sign-card mb-0">
+            <div class="card komplain-sign-card mt-4 mb-0 no-print">
                     <div class="komplain-sign-header p-3 px-4">
                         <div class="d-flex align-items-center justify-content-between gap-2">
                             <div class="d-flex align-items-center gap-2">
@@ -479,20 +467,23 @@
                         </div>
 
                         @if ($isTahapGhCcp)
-                            <div class="alert alert-primary border-0 shadow-sm small mb-3 p-3" style="background-color: #e0f2fe; border-left: 4px solid #0284c7 !important;">
+                            <div class="alert alert-primary border-0 shadow-sm small mb-3 p-3"
+                                style="background-color: #e0f2fe; border-left: 4px solid #0284c7 !important;">
                                 <div class="d-flex gap-2">
                                     <i class="fa fa-info-circle text-primary fs-5 mt-1"></i>
                                     <div>
                                         <strong class="text-dark">Peninjauan Group Head CCP</strong>
                                         <p class="mb-0 text-secondary mt-1">
-                                            Silakan periksa hasil investigasi, temuan, dan dokumen pendukung Tim CCP pada pratinjau dokumen di sebelah kiri sebelum memberikan persetujuan akhir.
+                                            Silakan periksa hasil investigasi, temuan, dan dokumen pendukung Tim CCP pada
+                                            pratinjau dokumen di atas sebelum memberikan persetujuan akhir.
                                         </p>
                                     </div>
                                 </div>
                             </div>
                         @endif
 
-                        <form id="formApprovalKomplain" action="{{ route('komplain.approve', encrypt($komplain->id)) }}" method="POST" enctype="multipart/form-data">
+                        <form id="formApprovalKomplain" action="{{ route('komplain.approve', encrypt($komplain->id)) }}"
+                            method="POST" enctype="multipart/form-data">
                             @csrf
 
                             @if ($isTahapLogum)
@@ -506,7 +497,8 @@
                                                 <input class="form-check-input" type="checkbox" name="LangkahAwal[]"
                                                     id="la{{ $i }}" value="{{ $item }}"
                                                     {{ in_array($item, old('LangkahAwal', $komplain->LangkahAwal ?? []), true) ? 'checked' : '' }}>
-                                                <label class="form-check-label" for="la{{ $i }}">{{ $item }}</label>
+                                                <label class="form-check-label"
+                                                    for="la{{ $i }}">{{ $item }}</label>
                                                 @if ($item === 'Lainnya')
                                                     <input type="text" name="LangkahAwalLainnya"
                                                         class="form-control form-control-sm mt-1"
@@ -523,6 +515,32 @@
                                         <div class="text-danger small mt-1">{{ $message }}</div>
                                     @enderror
                                 </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold small text-dark mb-1">
+                                        Pilih Approval Kadiv (Tahap 5)
+                                    </label>
+                                    <select name="KadivLanjutanId" class="form-select form-select-sm select2" style="width: 100%;">
+                                        <option value="">-- Gunakan Default Sistem --</option>
+                                        @foreach ($approverList ?? [] as $apv)
+                                            <option value="{{ $apv->id }}" {{ old('KadivLanjutanId') == $apv->id ? 'selected' : '' }}>
+                                                {{ $apv->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold small text-dark mb-1">
+                                        Pilih Approval GH (Tahap 6)
+                                    </label>
+                                    <select name="GhLanjutanId" class="form-select form-select-sm select2" style="width: 100%;">
+                                        <option value="">-- Gunakan Default Sistem --</option>
+                                        @foreach ($approverList ?? [] as $apv)
+                                            <option value="{{ $apv->id }}" {{ old('GhLanjutanId') == $apv->id ? 'selected' : '' }}>
+                                                {{ $apv->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
                             @elseif ($isTahapCcp)
                                 <div class="mb-3">
                                     <label class="form-label fw-semibold small text-dark mb-1">
@@ -534,7 +552,8 @@
                                                 <input class="form-check-input" type="checkbox" name="TindakanCcp[]"
                                                     id="tc{{ $i }}" value="{{ $item }}"
                                                     {{ in_array($item, old('TindakanCcp', $komplain->TindakanCcp ?? []), true) ? 'checked' : '' }}>
-                                                <label class="form-check-label" for="tc{{ $i }}">{{ $item }}</label>
+                                                <label class="form-check-label"
+                                                    for="tc{{ $i }}">{{ $item }}</label>
                                                 @if ($item === 'Lainnya')
                                                     <input type="text" name="TindakanCcpLainnya"
                                                         class="form-control form-control-sm mt-1"
@@ -558,7 +577,8 @@
                                     </label>
                                     <textarea name="KeteranganCcp" id="KeteranganCcp" class="form-control komplain-textarea" rows="4"
                                         placeholder="Tuliskan temuan investigasi, analisa akar masalah, atau rekomendasi teknis...">{{ old('KeteranganCcp', $komplain->KeteranganCcp) }}</textarea>
-                                    <div class="form-text small text-muted">Format rich-text didukung untuk membuat keterangan rapi.</div>
+                                    <div class="form-text small text-muted">Format rich-text didukung untuk membuat
+                                        keterangan rapi.</div>
                                     @error('KeteranganCcp')
                                         <div class="text-danger small mt-1">{{ $message }}</div>
                                     @enderror
@@ -571,7 +591,8 @@
                                         </label>
                                         <small class="text-muted" id="lampiranCcpCount">0 / 10 file</small>
                                     </div>
-                                    <div class="komplain-drop-zone p-3 text-center" id="dropAreaCcp" style="border: 2px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; cursor: pointer;">
+                                    <div class="komplain-drop-zone p-3 text-center" id="dropAreaCcp"
+                                        style="border: 2px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; cursor: pointer;">
                                         <input type="file" name="LampiranCcp[]" id="inputLampiranCcp" class="d-none"
                                             multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.xls,.xlsx">
                                         <div class="mb-1">
@@ -585,7 +606,8 @@
                                             <br>Maksimal 10 berkas &bull; Hingga 10 MB per file
                                         </div>
                                     </div>
-                                    <div id="uploadErrorAlertCcp" class="alert alert-danger small py-1 px-2 mt-2" style="display: none;"></div>
+                                    <div id="uploadErrorAlertCcp" class="alert alert-danger small py-1 px-2 mt-2"
+                                        style="display: none;"></div>
                                     <div id="previewLampiranCcp" class="d-flex flex-wrap gap-2 mt-2"></div>
                                     @error('LampiranCcp')
                                         <div class="text-danger small mt-1">{{ $message }}</div>
@@ -602,7 +624,7 @@
                                     placeholder="Tambahkan catatan persetujuan bila perlu..."></textarea>
                             </div>
 
-                            <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">
+                            <button type="submit" id="btnSubmitApproval" class="btn btn-success w-100 py-2 fw-semibold">
                                 <i class="fa fa-check-circle me-1"></i>
                                 @if ($isTahapGhCcp)
                                     Setujui &amp; Selesaikan
@@ -615,31 +637,48 @@
                         </form>
                     </div>
                 </div>
-            </div>
         @endif
     </div>
 
+    {{-- Floating Scroll Up / Down --}}
+    <div class="komplain-scroll-float no-print">
+        <button type="button" id="btnScrollUp" class="btn btn-light shadow-sm komplain-scroll-btn" title="Scroll ke Atas"
+            aria-label="Scroll ke Atas">
+            <i class="fa fa-chevron-up"></i>
+        </button>
+        <button type="button" id="btnScrollDown" class="btn btn-danger shadow-sm komplain-scroll-btn" title="Scroll ke Bawah"
+            aria-label="Scroll ke Bawah">
+            <i class="fa fa-chevron-down"></i>
+        </button>
+    </div>
+
     {{-- Modal Pratinjau Berkas (Foto / PDF / Dokumen) --}}
-    <div class="modal fade no-print" id="modalPreviewFile" tabindex="-1" aria-labelledby="modalPreviewFileLabel" aria-hidden="true">
+    <div class="modal fade no-print" id="modalPreviewFile" tabindex="-1" aria-labelledby="modalPreviewFileLabel"
+        aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg" style="border-radius: 12px; overflow: hidden;">
                 <div class="modal-header bg-light py-2 px-3 border-bottom">
                     <div class="d-flex align-items-center gap-2 text-truncate me-2">
                         <span id="modalPreviewIcon" class="fs-5 text-primary"><i class="fa fa-file"></i></span>
-                        <h6 class="modal-title fw-bold text-dark text-truncate mb-0" id="modalPreviewFileLabel">Pratinjau Berkas</h6>
+                        <h6 class="modal-title fw-bold text-dark text-truncate mb-0" id="modalPreviewFileLabel">Pratinjau
+                            Berkas</h6>
                     </div>
                     <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                        <a id="modalPreviewDownload" href="#" download class="btn btn-sm btn-outline-secondary" title="Unduh Berkas">
+                        <a id="modalPreviewDownload" href="#" download class="btn btn-sm btn-outline-secondary"
+                            title="Unduh Berkas">
                             <i class="fa fa-download me-1"></i> <span class="d-none d-sm-inline">Unduh</span>
                         </a>
-                        <a id="modalPreviewExternal" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary" title="Buka di Tab Baru">
+                        <a id="modalPreviewExternal" href="#" target="_blank" rel="noopener"
+                            class="btn btn-sm btn-outline-primary" title="Buka di Tab Baru">
                             <i class="fa fa-external-link-alt me-1"></i> <span class="d-none d-sm-inline">Tab Baru</span>
                         </a>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                 </div>
-                <div class="modal-body p-2 text-center bg-dark-subtle d-flex align-items-center justify-content-center" style="min-height: 440px; max-height: 80vh; overflow: auto;">
-                    <div id="modalPreviewContent" class="w-100 h-100 d-flex align-items-center justify-content-center"></div>
+                <div class="modal-body p-2 text-center bg-dark-subtle d-flex align-items-center justify-content-center"
+                    style="min-height: 440px; max-height: 80vh; overflow: auto;">
+                    <div id="modalPreviewContent" class="w-100 h-100 d-flex align-items-center justify-content-center">
+                    </div>
                 </div>
                 <div class="modal-footer py-2 px-3 bg-light justify-content-between border-top">
                     <small class="text-muted" id="modalPreviewMeta"></small>
@@ -653,9 +692,8 @@
 @push('css')
     <style>
         .komplain-wrap {
-            max-width: 920px;
-            margin-left: auto;
-            margin-right: auto;
+            width: 100%;
+            max-width: 100%;
         }
 
         .komplain-doc-card {
@@ -1003,15 +1041,27 @@
             box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
             border-radius: 10px;
             overflow: hidden;
-            position: static;
         }
 
-        @media (min-width: 1200px) {
-            .komplain-sign-card {
-                position: sticky;
-                top: 84px;
-                z-index: 10;
-            }
+        .komplain-scroll-float {
+            position: fixed;
+            right: 20px;
+            bottom: 24px;
+            z-index: 1030;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .komplain-scroll-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            border: 1px solid #e2e8f0;
         }
 
         .komplain-sign-header {
@@ -1088,13 +1138,26 @@
                 CKEDITOR.replace('KeteranganCcp', {
                     height: 180,
                     removePlugins: 'elementspath,resize,cloudservices,easyimage',
-                    toolbarGroups: [
-                        { name: 'basicstyles', groups: ['basicstyles', 'cleanup'] },
-                        { name: 'paragraph', groups: ['list', 'blocks', 'align'] },
-                        { name: 'editing', groups: ['find', 'selection'] },
-                        { name: 'tools', groups: ['tools'] },
+                    toolbarGroups: [{
+                            name: 'basicstyles',
+                            groups: ['basicstyles', 'cleanup']
+                        },
+                        {
+                            name: 'paragraph',
+                            groups: ['list', 'blocks', 'align']
+                        },
+                        {
+                            name: 'editing',
+                            groups: ['find', 'selection']
+                        },
+                        {
+                            name: 'tools',
+                            groups: ['tools']
+                        },
                         '/',
-                        { name: 'styles' }
+                        {
+                            name: 'styles'
+                        }
                     ],
                     removeButtons: 'Strike,Subscript,Superscript,CopyFormatting,Anchor,HorizontalRule,CreateDiv,Outdent,Indent,Blockquote,JustifyBlock,BidiLtr,BidiRtl,Language,Flash,Table,Image,Print,Preview,Save,NewPage,Templates,Form,Checkbox,Radio,TextField,Textarea,Select,Button,ImageButton,HiddenField,Source,About'
                 });
@@ -1117,7 +1180,8 @@
             // 1. MODAL PRATINJAU BERKAS (FOTO / PDF / DOKUMEN)
             // ==========================================
             var previewModalEl = document.getElementById('modalPreviewFile');
-            var previewModal = previewModalEl && typeof bootstrap !== 'undefined' ? new bootstrap.Modal(previewModalEl) : null;
+            var previewModal = previewModalEl && typeof bootstrap !== 'undefined' ? new bootstrap.Modal(
+                previewModalEl) : null;
             var modalTitle = document.getElementById('modalPreviewFileLabel');
             var modalIcon = document.getElementById('modalPreviewIcon');
             var modalContent = document.getElementById('modalPreviewContent');
@@ -1143,22 +1207,34 @@
 
                     if (modalContent) {
                         if (isImg) {
-                            if (modalIcon) modalIcon.innerHTML = '<i class="fa fa-image text-primary"></i>';
-                            modalContent.innerHTML = '<img src="' + url + '" alt="' + name + '" class="img-fluid rounded shadow-sm" style="max-height: 75vh; max-width: 100%; object-fit: contain;">';
+                            if (modalIcon) modalIcon.innerHTML =
+                                '<i class="fa fa-image text-primary"></i>';
+                            modalContent.innerHTML = '<img src="' + url + '" alt="' + name +
+                                '" class="img-fluid rounded shadow-sm" style="max-height: 75vh; max-width: 100%; object-fit: contain;">';
                         } else if (isPdf) {
-                            if (modalIcon) modalIcon.innerHTML = '<i class="fa fa-file-pdf text-danger"></i>';
-                            modalContent.innerHTML = '<iframe src="' + url + '" class="w-100 rounded" style="height: 75vh; border: 0;" title="' + name + '"></iframe>';
+                            if (modalIcon) modalIcon.innerHTML =
+                                '<i class="fa fa-file-pdf text-danger"></i>';
+                            modalContent.innerHTML = '<iframe src="' + url +
+                                '" class="w-100 rounded" style="height: 75vh; border: 0;" title="' +
+                                name + '"></iframe>';
                         } else {
                             var iconClass = 'fa-file-alt text-secondary';
-                            if (['DOC', 'DOCX'].includes(type)) iconClass = 'fa-file-word text-primary';
-                            if (['XLS', 'XLSX', 'CSV'].includes(type)) iconClass = 'fa-file-excel text-success';
-                            if (modalIcon) modalIcon.innerHTML = '<i class="fa ' + iconClass + '"></i>';
-                            modalContent.innerHTML = '<div class="p-4 bg-white rounded shadow-sm text-center my-auto">' +
-                                '<div class="fs-1 mb-2"><i class="fa ' + iconClass + '"></i></div>' +
+                            if (['DOC', 'DOCX'].includes(type)) iconClass =
+                                'fa-file-word text-primary';
+                            if (['XLS', 'XLSX', 'CSV'].includes(type)) iconClass =
+                                'fa-file-excel text-success';
+                            if (modalIcon) modalIcon.innerHTML = '<i class="fa ' + iconClass +
+                                '"></i>';
+                            modalContent.innerHTML =
+                                '<div class="p-4 bg-white rounded shadow-sm text-center my-auto">' +
+                                '<div class="fs-1 mb-2"><i class="fa ' + iconClass +
+                                '"></i></div>' +
                                 '<h6 class="fw-bold text-dark mb-1">' + name + '</h6>' +
                                 '<p class="text-muted small mb-3">Dokumen ini tidak mendukung pratinjau langsung di dalam browser.</p>' +
-                                '<a href="' + url + '" download class="btn btn-primary btn-sm me-2"><i class="fa fa-download me-1"></i> Unduh Dokumen</a>' +
-                                '<a href="' + url + '" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm"><i class="fa fa-external-link-alt me-1"></i> Buka File</a>' +
+                                '<a href="' + url +
+                                '" download class="btn btn-primary btn-sm me-2"><i class="fa fa-download me-1"></i> Unduh Dokumen</a>' +
+                                '<a href="' + url +
+                                '" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm"><i class="fa fa-external-link-alt me-1"></i> Buka File</a>' +
                                 '</div>';
                         }
                     }
@@ -1274,7 +1350,8 @@
                             return;
                         }
                         if (file.size > MAX_SIZE) {
-                            errors.push(file.name + ': ukuran (' + formatSize(file.size) + ') melebihi 10 MB.');
+                            errors.push(file.name + ': ukuran (' + formatSize(file.size) +
+                                ') melebihi 10 MB.');
                             return;
                         }
                         var isDuplicate = selectedFiles.some(function(f) {
@@ -1308,7 +1385,8 @@
                         card.appendChild(btnRemove);
 
                         var ext = file.name.split('.').pop().toLowerCase();
-                        var isImage = ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext) || file.type.startsWith('image/');
+                        var isImage = ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext) || file.type
+                            .startsWith('image/');
 
                         if (isImage) {
                             var img = document.createElement('img');
@@ -1347,6 +1425,114 @@
                         box.appendChild(card);
                     });
                 }
+            })();
+
+            @if (session('success'))
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil',
+                    text: @json(session('success')),
+                    confirmButtonColor: '#2563eb'
+                });
+            @endif
+
+            @if (session('error'))
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal',
+                    text: @json(session('error')),
+                    confirmButtonColor: '#dc2626'
+                });
+            @endif
+
+            document.querySelectorAll('form').forEach(function(form) {
+                form.addEventListener('submit', function(e) {
+                    if (form.dataset.confirmed === 'true') return;
+                    e.preventDefault();
+
+                    Swal.fire({
+                        title: 'Konfirmasi Aksi',
+                        text: 'Apakah Anda yakin ingin menyimpan dan melanjutkan proses ini?',
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonColor: '#198754',
+                        cancelButtonColor: '#6c757d',
+                        confirmButtonText: 'Ya, Lanjutkan',
+                        cancelButtonText: 'Batal'
+                    }).then(function(result) {
+                        if (result.isConfirmed) {
+                            form.dataset.confirmed = 'true';
+                            Swal.fire({
+                                title: 'Memproses...',
+                                text: 'Mohon tunggu, sedang menyimpan data dan mengirim notifikasi.',
+                                allowOutsideClick: false,
+                                didOpen: function() {
+                                    Swal.showLoading();
+                                }
+                            });
+                            form.submit();
+                        }
+                    });
+                });
+            });
+
+            document.getElementById('btnScrollUp')?.addEventListener('click', function() {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+            document.getElementById('btnScrollDown')?.addEventListener('click', function() {
+                window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+            });
+
+            (function() {
+                var btnSubmit = document.getElementById('btnSubmitApproval');
+                if (!btnSubmit) return;
+                var form = btnSubmit.closest('form');
+                if (!form) return;
+
+                function cekKelengkapan() {
+                    var valid = true;
+
+                    var laBoxes = form.querySelectorAll('input[name="LangkahAwal[]"]');
+                    if (laBoxes.length > 0) {
+                        var laChecked = Array.from(laBoxes).filter(function(cb) { return cb.checked; });
+                        if (laChecked.length === 0) valid = false;
+
+                        var laLainnyaCb = Array.from(laBoxes).find(function(cb) { return cb.value === 'Lainnya'; });
+                        var laLainnyaTxt = form.querySelector('input[name="LangkahAwalLainnya"]');
+                        if (laLainnyaCb && laLainnyaCb.checked && laLainnyaTxt && !laLainnyaTxt.value.trim()) {
+                            valid = false;
+                        }
+
+                        var kadivSel = form.querySelector('select[name="KadivLanjutanId"]');
+                        var ghSel = form.querySelector('select[name="GhLanjutanId"]');
+                        if (kadivSel && !kadivSel.value) valid = false;
+                        if (ghSel && !ghSel.value) valid = false;
+                    }
+
+                    var tcBoxes = form.querySelectorAll('input[name="TindakanCcp[]"]');
+                    if (tcBoxes.length > 0) {
+                        var tcChecked = Array.from(tcBoxes).filter(function(cb) { return cb.checked; });
+                        if (tcChecked.length === 0) valid = false;
+
+                        var tcLainnyaCb = Array.from(tcBoxes).find(function(cb) { return cb.value === 'Lainnya'; });
+                        var tcLainnyaTxt = form.querySelector('input[name="TindakanCcpLainnya"]');
+                        if (tcLainnyaCb && tcLainnyaCb.checked && tcLainnyaTxt && !tcLainnyaTxt.value.trim()) {
+                            valid = false;
+                        }
+
+                        var ketCcp = form.querySelector('textarea[name="KeteranganCcp"]');
+                        if (ketCcp && !ketCcp.value.trim()) valid = false;
+                    }
+
+                    btnSubmit.disabled = !valid;
+                }
+
+                form.addEventListener('input', cekKelengkapan);
+                form.addEventListener('change', cekKelengkapan);
+                if (window.jQuery) {
+                    window.jQuery(form).find('select').on('change', cekKelengkapan);
+                }
+                cekKelengkapan();
             })();
         });
     </script>

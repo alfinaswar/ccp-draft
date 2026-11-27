@@ -112,6 +112,8 @@ class PermissionTableSeeder extends Seeder
             'master-approval-create',
             'master-approval-edit',
             'master-approval-delete',
+            // komplain vendor
+            'komplain-vendor-list',
 
         ];
 

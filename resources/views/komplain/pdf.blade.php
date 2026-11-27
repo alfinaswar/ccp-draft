@@ -437,33 +437,12 @@
         {!! $uraianHtml !!}
     </div>
 
-    {{-- Data Pendukung (Dibuat seperti Deskripsi Evaluasi sesuai request) --}}
+    {{-- Data Pendukung --}}
     <div class="sec-title">Data Pendukung</div>
     @if (!empty($komplain->Lampiran))
-        <table class="file-grid">
-            @php $lampChunks = array_chunk($komplain->Lampiran, 3); @endphp
-            @foreach ($lampChunks as $row)
-                <tr>
-                    @foreach ($row as $file)
-                        @php
-                            $ext = strtolower(pathinfo($file['nama'] ?? '', PATHINFO_EXTENSION));
-                        @endphp
-                        <td width="33%" class="file-card">
-                            <div class="file-name">{{ $file['nama'] }}</div>
-                            <div class="file-meta">
-                                {{ strtoupper($ext) }}
-                                @if (!empty($file['ukuran']))
-                                    &bull; {{ number_format($file['ukuran'] / 1024, 0) }} KB
-                                @endif
-                            </div>
-                        </td>
-                    @endforeach
-                    @for ($i = count($row); $i < 3; $i++)
-                        <td width="33%">&nbsp;</td>
-                    @endfor
-                </tr>
-            @endforeach
-        </table>
+        <div class="uraian-box" style="min-height: auto;">
+            <strong>Terlampir</strong> ({{ count($komplain->Lampiran) }} berkas pada halaman lampiran)
+        </div>
     @else
         <div style="color: #64748b; font-style: italic; font-size: 7.8pt; margin-bottom: 6px;">
             Tidak ada berkas pendukung.
@@ -627,6 +606,64 @@
         </tbody>
     </table>
     <div class="foot-note">Catatan: Formulir dilampirkan bersama BMHP UMUM</div>
+
+    @if (!empty($komplain->Lampiran))
+        @php
+            $lampiranFoto = [];
+            $lampiranLain = [];
+            foreach ($komplain->Lampiran as $file) {
+                $ext = strtolower(pathinfo($file['nama'] ?? '', PATHINFO_EXTENSION));
+                $isImg = str_starts_with($file['tipe'] ?? '', 'image/')
+                    || in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true);
+                if ($isImg) {
+                    $lampiranFoto[] = $file;
+                } else {
+                    $lampiranLain[] = $file;
+                }
+            }
+        @endphp
+
+        @if (!empty($lampiranFoto) || !empty($lampiranLain))
+            <div style="page-break-before: always;"></div>
+            <div class="sec-title">Lampiran Data Pendukung</div>
+
+            @foreach ($lampiranFoto as $index => $foto)
+                @php
+                    $fotoPath = storage_path('app/public/' . ($foto['path'] ?? ''));
+                    $fotoExists = !empty($foto['path']) && file_exists($fotoPath);
+                    $fotoDataUri = null;
+                    if ($fotoExists) {
+                        $ext = strtolower(pathinfo($fotoPath, PATHINFO_EXTENSION));
+                        $mime = $foto['tipe'] ?? match ($ext) {
+                            'jpg', 'jpeg' => 'image/jpeg',
+                            'gif' => 'image/gif',
+                            'webp' => 'image/webp',
+                            default => 'image/png',
+                        };
+                        $fotoDataUri = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($fotoPath));
+                    }
+                @endphp
+                @if ($fotoDataUri)
+                    <div style="page-break-inside: avoid; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px; margin-bottom: 10px; text-align: center; background-color: #ffffff;">
+                        <img src="{{ $fotoDataUri }}" alt="{{ $foto['nama'] ?? 'Lampiran' }}"
+                            style="max-width: 100%; max-height: 112mm; width: auto; height: auto;">
+                        <div style="font-size: 7.5pt; color: #475569; margin-top: 4px;">
+                            {{ $index + 1 }}. {{ $foto['nama'] ?? 'Foto Pendukung' }}
+                        </div>
+                    </div>
+                @endif
+            @endforeach
+
+            @if (!empty($lampiranLain))
+                <div style="font-size: 7.5pt; color: #475569; margin-top: 6px;">
+                    <strong>Berkas non-gambar:</strong>
+                    @foreach ($lampiranLain as $lain)
+                        <span style="margin-right: 8px;">&bull; {{ $lain['nama'] ?? '-' }}</span>
+                    @endforeach
+                </div>
+            @endif
+        @endif
+    @endif
 </body>
 
 </html>

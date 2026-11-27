@@ -81,6 +81,7 @@
         }
 
         input[type="text"],
+        input[type="email"],
         input[type="date"],
         select,
         textarea {
@@ -94,6 +95,7 @@
         }
 
         input[type="text"]:focus,
+        input[type="email"]:focus,
         input[type="date"]:focus,
         select:focus,
         textarea:focus {
@@ -477,7 +479,14 @@
             <div class="row">
                 <div class="label">&bull;&nbsp; Jenis/Kategori</div>
                 <div class="sep">:</div>
-                <div class="value"><input type="text" name="JenisKategori" value="{{ old('JenisKategori') }}" required></div>
+                <div class="value">
+                    <select name="JenisKategori" required>
+                        <option value="">-- Pilih Jenis/Kategori --</option>
+                        <option value="BU" {{ old('JenisKategori') === 'BU' ? 'selected' : '' }}>Barang Umum</option>
+                        <option value="BM" {{ old('JenisKategori') === 'BM' ? 'selected' : '' }}>Barang Medis</option>
+                        <option value="JP" {{ old('JenisKategori') === 'JP' ? 'selected' : '' }}>Barang atau Jasa Proyek</option>
+                    </select>
+                </div>
             </div>
             <div class="row">
                 <div class="label">&bull;&nbsp; Merk</div>
@@ -507,11 +516,6 @@
             @enderror
 
             <h2>D. Deskripsi Evaluasi</h2>
-            <div class="row">
-                <div class="label">&bull;&nbsp; Uraian Singkat</div>
-                <div class="sep"></div>
-                <div class="value"></div>
-            </div>
             <textarea name="UraianSingkat" id="UraianSingkat" rows="8"
                 placeholder="Jelaskan kronologi dan kondisi permasalahan">{{ old('UraianSingkat') }}</textarea>
             @error('UraianSingkat')
@@ -553,6 +557,38 @@
 
                     <div class="preview" id="previewLampiran"></div>
                 </div>
+            </div>
+
+            <h2>E. Approval Pelapor</h2>
+            <div class="row">
+                <div class="label">&bull;&nbsp; Nama Kadiv Pelapor</div>
+                <div class="sep">:</div>
+                <div class="value"><input type="text" name="KadivPelaporNama" value="{{ old('KadivPelaporNama') }}" required></div>
+            </div>
+            <div class="row">
+                <div class="label">&bull;&nbsp; Email Kadiv Pelapor</div>
+                <div class="sep">:</div>
+                <div class="value"><input type="email" name="KadivPelaporEmail" value="{{ old('KadivPelaporEmail') }}" required></div>
+            </div>
+            <div class="row">
+                <div class="label">&bull;&nbsp; Jabatan Kadiv Pelapor</div>
+                <div class="sep">:</div>
+                <div class="value"><input type="text" name="KadivPelaporJabatan" value="{{ old('KadivPelaporJabatan') }}" required></div>
+            </div>
+            <div class="row">
+                <div class="label">&bull;&nbsp; Nama GH Pelapor</div>
+                <div class="sep">:</div>
+                <div class="value"><input type="text" name="GhPelaporNama" value="{{ old('GhPelaporNama') }}" required></div>
+            </div>
+            <div class="row">
+                <div class="label">&bull;&nbsp; Email GH Pelapor</div>
+                <div class="sep">:</div>
+                <div class="value"><input type="email" name="GhPelaporEmail" value="{{ old('GhPelaporEmail') }}" required></div>
+            </div>
+            <div class="row">
+                <div class="label">&bull;&nbsp; Jabatan GH Pelapor</div>
+                <div class="sep">:</div>
+                <div class="value"><input type="text" name="GhPelaporJabatan" value="{{ old('GhPelaporJabatan') }}" required></div>
             </div>
 
             <p class="note">Kolom tanda tangan dan tindak lanjut diisi oleh Kepala Divisi, Group Head, Logistik
@@ -848,9 +884,7 @@
 
                 var cocok = 0;
                 semua.forEach(function(opt) {
-                    var perusahaanId = opt.getAttribute('data-perusahaan-id');
-                    if (perusahaanId !== kode) return;
-
+                    if (opt.getAttribute('data-perusahaan-id') !== kode) return;
                     var salinan = opt.cloneNode(true);
                     salinan.selected = salinan.value === terpilih;
                     unit.appendChild(salinan);
@@ -868,6 +902,65 @@
             });
 
             saring();
+        })();
+    </script>
+
+    <style>
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(2px);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+        }
+        .loading-overlay.active {
+            display: flex;
+        }
+        .loading-box {
+            background: #ffffff;
+            padding: 24px 32px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            max-width: 320px;
+        }
+        .loading-spinner {
+            width: 42px;
+            height: 42px;
+            border: 4px solid #e2e8f0;
+            border-top-color: #2563eb;
+            border-radius: 50%;
+            animation: spinLoader 0.8s linear infinite;
+            margin: 0 auto 14px;
+        }
+        @keyframes spinLoader {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loading-box">
+            <div class="loading-spinner"></div>
+            <div style="font-weight: 700; color: #0f172a; margin-bottom: 4px;">Mengirim Pengajuan...</div>
+            <div style="font-size: 13px; color: #64748b;">Mohon tunggu, sedang memproses data dan mengirim notifikasi email.</div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            var form = document.querySelector('form');
+            var overlay = document.getElementById('loadingOverlay');
+            if (!form || !overlay) return;
+
+            form.addEventListener('submit', function() {
+                if (!form.checkValidity()) return;
+                overlay.classList.add('active');
+                var submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+                if (submitBtn) submitBtn.disabled = true;
+            });
         })();
     </script>
 </body>

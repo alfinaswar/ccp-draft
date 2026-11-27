@@ -64,11 +64,15 @@ Route::get('/logout', function () {
     return redirect('/login');
 })->name('logout');
 
-// Form Komplain Vendor — publik, tanpa login
+// Form & Approval Komplain Vendor — publik, tanpa login
 Route::get('/komplain-vendor/form', [KomplainVendorController::class, 'form'])->name('komplain.form');
 Route::post('/komplain-vendor/kirim', [KomplainVendorController::class, 'simpan'])->name('komplain.simpan');
 Route::get('/komplain-vendor/terima-kasih/{kode}', [KomplainVendorController::class, 'terimaKasih'])
     ->name('komplain.terima-kasih');
+Route::get('/komplain-vendor/approval/{token}', [KomplainVendorController::class, 'approvalPublik'])
+    ->name('komplain.approval-publik');
+Route::post('/komplain-vendor/approval/{token}', [KomplainVendorController::class, 'prosesApprovalPublik'])
+    ->name('komplain.approval-publik.proses');
 // routes/web.php
 Route::post('/ai/rapikan', [AiController::class, 'rapikan'])->name('ai.rapikan');
 Route::get('/home', [HomeController::class, 'index'])->name('home');
@@ -363,6 +367,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::prefix('komplain-vendor')->group(function () {
         Route::get('/', [KomplainVendorController::class, 'index'])->name('komplain.index');
         Route::get('/show/{id}', [KomplainVendorController::class, 'show'])->name('komplain.show');
+        Route::get('/tracking/{id}', [KomplainVendorController::class, 'tracking'])->name('komplain.tracking');
         Route::get('/cetak/{id}', [KomplainVendorController::class, 'cetak'])->name('komplain.cetak');
         Route::post('/approve/{id}', [KomplainVendorController::class, 'approve'])->name('komplain.approve');
         Route::post('/logistik-umum/{id}', [KomplainVendorController::class, 'logistikUmum'])->name('komplain.logistik-umum');
