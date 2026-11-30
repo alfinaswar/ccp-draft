@@ -99,6 +99,131 @@
     #modalJustifikasi .modal-footer {
         padding: 1rem 1.75rem 1.5rem;
     }
+    .hta-table-wrap {
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        overflow-x: auto;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+        background: #fff;
+    }
+    .hta-compact-table {
+        width: 100%;
+        table-layout: fixed;
+        font-size: 11px;
+        line-height: 1.3;
+        border-collapse: collapse;
+        margin-bottom: 0;
+        font-variant-numeric: tabular-nums;
+    }
+    .hta-compact-table th,
+    .hta-compact-table td {
+        padding: 4px 6px !important;
+        vertical-align: middle;
+        border: 1px solid #e2e8f0;
+    }
+    .hta-compact-table thead tr:first-child th {
+        background-color: #f1f5f9;
+        color: #0f172a;
+        font-weight: 700;
+        font-size: 11.5px;
+        text-align: center;
+        padding: 6px !important;
+        border-bottom: 1px solid #cbd5e1;
+    }
+    .hta-compact-table thead tr:nth-child(2) th {
+        background-color: #f8fafc;
+        color: #475569;
+        font-weight: 600;
+        font-size: 10px;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        text-align: center;
+        white-space: nowrap;
+        border-bottom: 2px solid #cbd5e1;
+    }
+    .hta-compact-table .col-nilai {
+        width: 26px;
+        text-align: center;
+        color: #334155;
+    }
+    .hta-compact-table .col-sub {
+        width: 38px;
+        text-align: center;
+        font-weight: 700;
+        color: #0f172a;
+    }
+    .hta-compact-table .col-no {
+        width: 28px;
+        min-width: 28px;
+        max-width: 28px;
+        text-align: center;
+    }
+    .hta-compact-table .col-param {
+        width: 140px;
+        min-width: 140px;
+        max-width: 140px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+    .hta-compact-table .col-desc {
+        min-width: 90px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        color: #334155;
+    }
+    .hta-compact-table .vendor-start {
+        border-left: 2px solid #94a3b8 !important;
+    }
+    .hta-compact-table thead tr:first-child th.vendor-col-0 {
+        background-color: #eff6ff;
+        color: #1e40af;
+        border-top: 3px solid #2563eb;
+    }
+    .hta-compact-table thead tr:first-child th.vendor-col-1 {
+        background-color: #ecfdf5;
+        color: #065f46;
+        border-top: 3px solid #059669;
+    }
+    .hta-compact-table thead tr:first-child th.vendor-col-2 {
+        background-color: #fffbeb;
+        color: #92400e;
+        border-top: 3px solid #d97706;
+    }
+    .hta-compact-table thead tr:nth-child(2) th.vendor-col-0 { background-color: #f8fbff; }
+    .hta-compact-table thead tr:nth-child(2) th.vendor-col-1 { background-color: #f6fef9; }
+    .hta-compact-table thead tr:nth-child(2) th.vendor-col-2 { background-color: #fffdf5; }
+
+    .hta-compact-table tbody td.vendor-col-0,
+    .hta-compact-table tfoot td.vendor-col-0 { background-color: #fbfdff; }
+    .hta-compact-table tbody td.vendor-col-1,
+    .hta-compact-table tfoot td.vendor-col-1 { background-color: #fafefc; }
+    .hta-compact-table tbody td.vendor-col-2,
+    .hta-compact-table tfoot td.vendor-col-2 { background-color: #fffef9; }
+
+    .hta-compact-table tbody tr:hover td {
+        background-color: #f1f5f9 !important;
+    }
+    .hta-compact-table td.col-sub.vendor-col-0,
+    .hta-compact-table th.col-sub.vendor-col-0 { background-color: #eff6ff; color: #1e40af; }
+    .hta-compact-table td.col-sub.vendor-col-1,
+    .hta-compact-table th.col-sub.vendor-col-1 { background-color: #ecfdf5; color: #065f46; }
+    .hta-compact-table td.col-sub.vendor-col-2,
+    .hta-compact-table th.col-sub.vendor-col-2 { background-color: #fef3c7; color: #92400e; }
+
+    .hta-compact-table tfoot tr.hta-grand-row th {
+        border-top: 2px solid #94a3b8;
+        border-bottom: 2px solid #cbd5e1;
+        background-color: #f8fafc;
+        font-weight: 700;
+        color: #0f172a;
+    }
+    .hta-compact-table tfoot th {
+        background-color: #f8fafc;
+        color: #334155;
+        font-weight: 600;
+    }
 </style>
 @endpush
     <div class="page-header">
@@ -142,165 +267,112 @@
                         </table>
                     </div>
 
-                    <div class="table-responsive">
-                        <table class="table align-middle" style="width:100%;">
-                            <thead class="table-light">
+                    <div class="hta-table-wrap">
+                        <table class="table table-sm align-middle hta-compact-table">
+                            <colgroup>
+                                <col class="col-no">
+                                <col class="col-param">
+                                @foreach ($data->getVendor as $Vendor)
+                                    <col class="col-desc">
+                                    <col class="col-nilai">
+                                    <col class="col-nilai">
+                                    <col class="col-nilai">
+                                    <col class="col-nilai">
+                                    <col class="col-nilai">
+                                    <col class="col-sub">
+                                @endforeach
+                            </colgroup>
+                            <thead>
                                 <tr>
-                                    <th class="text-center" rowspan="2" style="vertical-align: middle; width:40px;">No
-                                    </th>
-                                    <th class="text-center" rowspan="2" style="vertical-align: middle; width:180px;">
-                                        Parameter Penilaian</th>
+                                    <th rowspan="2" class="col-no">No</th>
+                                    <th rowspan="2" class="col-param">Parameter Penilaian</th>
                                     @foreach ($data->getVendor as $vIdx => $Vendor)
-                                        <th class="text-center" colspan="7" style="min-width:250px;">
+                                        <th colspan="7" class="vendor-start vendor-col-{{ $vIdx % 3 }}">
                                             {{ $Vendor->getNamaVendor->Nama ?? 'Vendor' }}
                                         </th>
                                     @endforeach
                                 </tr>
                                 <tr>
                                     @foreach ($data->getVendor as $vIdx => $Vendor)
-                                        <th class="text-center" style="width:120px;">Deskripsi</th>
-                                        <th class="text-center" style="width:70px;">Nilai 1</th>
-                                        <th class="text-center" style="width:70px;">Nilai 2</th>
-                                        <th class="text-center" style="width:70px;">Nilai 3</th>
-                                        <th class="text-center" style="width:70px;">Nilai 4</th>
-                                        <th class="text-center" style="width:70px;">Nilai 5</th>
-                                        <th class="text-center" style="width:90px;">Subtotal</th>
+                                        @php $vCls = 'vendor-col-' . ($vIdx % 3); @endphp
+                                        <th class="vendor-start col-desc {{ $vCls }}">Deskripsi</th>
+                                        <th class="col-nilai {{ $vCls }}" title="Nilai 1">N1</th>
+                                        <th class="col-nilai {{ $vCls }}" title="Nilai 2">N2</th>
+                                        <th class="col-nilai {{ $vCls }}" title="Nilai 3">N3</th>
+                                        <th class="col-nilai {{ $vCls }}" title="Nilai 4">N4</th>
+                                        <th class="col-nilai {{ $vCls }}" title="Nilai 5">N5</th>
+                                        <th class="col-sub {{ $vCls }}">Sub</th>
                                     @endforeach
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach ($data->getJenisPermintaan->getForm->Parameter as $key => $pm)
                                     <tr>
-                                        <td class="text-center">{{ $key + 1 }}</td>
-                                        <td>
-                                            {{ $parameter[$pm - 1]->Nama ?? '-' }}
-                                        </td>
+                                        <td class="col-no text-muted">{{ $key + 1 }}</td>
+                                        <td class="col-param fw-medium">{{ $parameter[$pm - 1]->Nama ?? '-' }}</td>
                                         @foreach ($data->getVendor as $vIdx => $Vendor)
-                                            <td>
-                                                {!! $data->getHtaGpa->getDetailHta[$vIdx]->Deskripsi[$key] ?? '' !!}
-                                            </td>
-                                            <td>
-                                                <input type="number" readonly min="0" max="5"
-                                                    value="{{ $data->getHtaGpa->getDetailHta[$vIdx]->Nilai1[$key] ?? '' }}"
-                                                    class="form-control bg-light" style="width:65px;">
-                                            </td>
-                                            <td>
-                                                <input type="number" readonly min="0" max="5"
-                                                    value="{{ $data->getHtaGpa->getDetailHta[$vIdx]->Nilai2[$key] ?? '' }}"
-                                                    class="form-control bg-light" style="width:65px;">
-                                            </td>
-                                            <td>
-                                                <input type="number" readonly min="0" max="5"
-                                                    value="{{ $data->getHtaGpa->getDetailHta[$vIdx]->Nilai3[$key] ?? '' }}"
-                                                    class="form-control bg-light" style="width:65px;">
-                                            </td>
-                                            <td>
-                                                <input type="number" readonly min="0" max="5"
-                                                    value="{{ $data->getHtaGpa->getDetailHta[$vIdx]->Nilai4[$key] ?? '' }}"
-                                                    class="form-control bg-light" style="width:65px;">
-                                            </td>
-                                            <td>
-                                                <input type="number" readonly min="0" max="5"
-                                                    value="{{ $data->getHtaGpa->getDetailHta[$vIdx]->Nilai5[$key] ?? '' }}"
-                                                    class="form-control bg-light" style="width:65px;">
-                                            </td>
-                                            <td>
-                                                <input type="text"
-                                                    value="{{ $data->getHtaGpa->getDetailHta[$vIdx]->SubTotal[$key] ?? '' }}"
-                                                    class="form-control bg-light" readonly style="font-weight:bold;">
-                                            </td>
+                                            @php
+                                                $detail = $data->getHtaGpa->getDetailHta[$vIdx] ?? null;
+                                                $vCls = 'vendor-col-' . ($vIdx % 3);
+                                            @endphp
+                                            <td class="col-desc vendor-start {{ $vCls }}">{!! $detail->Deskripsi[$key] ?? '-' !!}</td>
+                                            <td class="col-nilai {{ $vCls }}">{{ $detail->Nilai1[$key] ?? '-' }}</td>
+                                            <td class="col-nilai {{ $vCls }}">{{ $detail->Nilai2[$key] ?? '-' }}</td>
+                                            <td class="col-nilai {{ $vCls }}">{{ $detail->Nilai3[$key] ?? '-' }}</td>
+                                            <td class="col-nilai {{ $vCls }}">{{ $detail->Nilai4[$key] ?? '-' }}</td>
+                                            <td class="col-nilai {{ $vCls }}">{{ $detail->Nilai5[$key] ?? '-' }}</td>
+                                            <td class="col-sub {{ $vCls }}">{{ $detail->SubTotal[$key] ?? '-' }}</td>
                                         @endforeach
                                     </tr>
                                 @endforeach
                             </tbody>
                             <tfoot>
-                                <tr>
-                                    <th class="text-end" colspan="2" style="vertical-align: middle;">Grand Total</th>
+                                <tr class="hta-grand-row">
+                                    <th class="text-end" colspan="2">Grand Total</th>
                                     @foreach ($data->getVendor as $vIdx => $Vendor)
-                                        <th colspan="6"></th>
-                                        <th>
-                                            @php
-                                                $grandTotal = 0;
-                                                if (
-                                                    isset($data->getHtaGpa->getDetailHta[$vIdx]->SubTotal) &&
-                                                    is_array($data->getHtaGpa->getDetailHta[$vIdx]->SubTotal)
-                                                ) {
-                                                    foreach (
-                                                        $data->getHtaGpa->getDetailHta[$vIdx]->SubTotal
-                                                        as $subtotal
-                                                    ) {
-                                                        $grandTotal += is_numeric($subtotal) ? floatval($subtotal) : 0;
-                                                    }
+                                        @php
+                                            $detail = $data->getHtaGpa->getDetailHta[$vIdx] ?? null;
+                                            $vCls = 'vendor-col-' . ($vIdx % 3);
+                                            $grandTotal = 0;
+                                            if (isset($detail->SubTotal) && is_array($detail->SubTotal)) {
+                                                foreach ($detail->SubTotal as $subtotal) {
+                                                    $grandTotal += is_numeric($subtotal) ? floatval($subtotal) : 0;
                                                 }
-                                                // Fallback ke GrandTotal lama jika kolom tetap mau muncul
-                                                $grandTotalShow =
-                                                    $grandTotal > 0
-                                                        ? $grandTotal
-                                                        : $data->getHtaGpa->getDetailHta[$vIdx]->GrandTotal ?? '';
-                                            @endphp
-                                            <input type="text" value="{{ $grandTotalShow }}"
-                                                class="form-control bg-light" readonly style="font-weight:bold;">
-                                        </th>
+                                            }
+                                            $grandTotalShow = $grandTotal > 0 ? $grandTotal : ($detail->GrandTotal ?? '-');
+                                        @endphp
+                                        <th colspan="6" class="vendor-start {{ $vCls }}"></th>
+                                        <th class="col-sub {{ $vCls }}">{{ $grandTotalShow }}</th>
                                     @endforeach
                                 </tr>
                                 <tr>
-                                    <th class="text-end" colspan="2" style="vertical-align: middle;">Umur Ekonomis
-                                    </th>
-                                    @foreach ($data->getVendor as $Vendor)
-                                        <th colspan="6"> <input type="text" class="form-control bg-light" readonly
-                                                value="{{ $data->getHtaGpa->getDetailHta[$vIdx]->UmurEkonomis ?? '-' }}">
-                                        </th>
-                                        <th>
-
-                                        </th>
+                                    <th class="text-end" colspan="2">Umur Ekonomis</th>
+                                    @foreach ($data->getVendor as $vIdx => $Vendor)
+                                        <td colspan="7" class="vendor-start vendor-col-{{ $vIdx % 3 }}">{{ $data->getHtaGpa->getDetailHta[$vIdx]->UmurEkonomis ?? '-' }}</td>
                                     @endforeach
                                 </tr>
                                 <tr>
-                                    <th class="text-end" colspan="2" style="vertical-align: middle;">Tarif Diusulkan
-                                    </th>
-                                    @foreach ($data->getVendor as $Vendor)
-                                        <th colspan="6"> <input type="text" class="form-control bg-light" readonly
-                                                value="{{ $data->getHtaGpa->getDetailHta[$vIdx]->TarifDiusulkan ?? '-' }}">
-                                        </th>
-                                        <th>
-
-                                        </th>
+                                    <th class="text-end" colspan="2">Tarif Diusulkan</th>
+                                    @foreach ($data->getVendor as $vIdx => $Vendor)
+                                        <td colspan="7" class="vendor-start vendor-col-{{ $vIdx % 3 }}">{{ $data->getHtaGpa->getDetailHta[$vIdx]->TarifDiusulkan ?? '-' }}</td>
                                     @endforeach
                                 </tr>
                                 <tr>
-                                    <th class="text-end" colspan="2" style="vertical-align: middle;">Buyback Period
-                                    </th>
-                                    @foreach ($data->getVendor as $Vendor)
-                                        <th colspan="6"><input type="text" class="form-control bg-light" readonly
-                                                value="{{ $data->getHtaGpa->getDetailHta[$vIdx]->BuybackPeriod ?? '-' }}">
-                                        </th>
-                                        <th>
-
-                                        </th>
+                                    <th class="text-end" colspan="2">Buyback Period</th>
+                                    @foreach ($data->getVendor as $vIdx => $Vendor)
+                                        <td colspan="7" class="vendor-start vendor-col-{{ $vIdx % 3 }}">{{ $data->getHtaGpa->getDetailHta[$vIdx]->BuybackPeriod ?? '-' }}</td>
                                     @endforeach
                                 </tr>
                                 <tr>
-                                    <th class="text-end" colspan="2" style="vertical-align: middle;">Target Pemakaian
-                                        Bulanan</th>
-                                    @foreach ($data->getVendor as $Vendor)
-                                        <th colspan="6"> <input type="text" class="form-control bg-light" readonly
-                                                value="{{ $data->getHtaGpa->getDetailHta[$vIdx]->TargetPemakaianBulanan ?? '-' }}">
-                                        </th>
-                                        <th>
-
-                                        </th>
+                                    <th class="text-end" colspan="2">Target Pemakaian Bulanan</th>
+                                    @foreach ($data->getVendor as $vIdx => $Vendor)
+                                        <td colspan="7" class="vendor-start vendor-col-{{ $vIdx % 3 }}">{{ $data->getHtaGpa->getDetailHta[$vIdx]->TargetPemakaianBulanan ?? '-' }}</td>
                                     @endforeach
                                 </tr>
                                 <tr>
-                                    <th class="text-end align-top" colspan="2" style="vertical-align: top;">Keterangan
-                                    </th>
-                                    @foreach ($data->getVendor as $Vendor)
-                                        <th colspan="6">
-                                            <textarea class="form-control bg-light" rows="6" readonly style="resize: vertical;">{!! $data->getHtaGpa->getDetailHta[$vIdx]->Keterangan ?? '-' !!}</textarea>
-                                        </th>
-                                        <th>
-
-                                        </th>
+                                    <th class="text-end align-top" colspan="2">Keterangan</th>
+                                    @foreach ($data->getVendor as $vIdx => $Vendor)
+                                        <td colspan="7" class="align-top vendor-start vendor-col-{{ $vIdx % 3 }}" style="white-space: pre-line;">{!! $data->getHtaGpa->getDetailHta[$vIdx]->Keterangan ?? '-' !!}</td>
                                     @endforeach
                                 </tr>
                             </tfoot>
