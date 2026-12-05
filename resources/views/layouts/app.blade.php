@@ -676,10 +676,8 @@
                                             data-feather="home"></i><span>Dashboard</span></a>
                                 </li>
                                 <li class="{{ request()->routeIs('approval-saya.*') ? 'active' : '' }}">
-                                    <a href="{{ route('approval-saya.index') }}"
-                                        class="nav-link fw-bold text-white {{ request()->routeIs('approval-saya.*') ? 'active' : '' }}">
-                                        <i class="fa fa-tasks me-2"></i><span>Approval Saya</span>
-                                    </a>
+                                    <a href="{{ route('approval-saya.index') }}" class="fw-bold text-white"><i
+                                            data-feather="check-square"></i><span>Approval Saya</span></a>
                                 </li>
                             </ul>
                         </li>
